@@ -75,31 +75,38 @@ class GPTClient:
         """Get GPT response optimized for speed"""
         if not user_input.strip():
             return None
-            
         try:
             # Build optimized messages
             messages = self._build_messages(user_input, context)
-            
             if self.api_key and self.api_key != "sk-your-openai-api-key-here":
-                return await self._make_gpt_call(messages)
+                response = await self._make_gpt_call(messages)
             else:
-                return await self._simulate_response(user_input)
-                
+                response = await self._simulate_response(user_input)
+            # Post-process to remove 'Ah,' at the start
+            if response:
+                response = self._remove_ah_prefix(response)
+            return response
         except Exception as e:
             print(f"GPT API error: {e}")
             return "I encountered an error processing your request."
+
+    @staticmethod
+    def _remove_ah_prefix(text: str) -> str:
+        """Remove 'Ah,' or 'Ah.' at the start of a response (case-insensitive, with optional whitespace)"""
+        import re
+        return re.sub(r"^(ah[,\.]\s*)", "", text, flags=re.IGNORECASE)
             
     def _build_messages(self, user_input: str, context: str) -> List[Dict]:
         """Build optimized message structure for GPT"""
         messages = [
             {
-                "role": "system", 
+                "role": "system",
                 "content": """Keep answers short.
 
 You are Winslow — a dry, sarcastic AI assistant designed specifically to support Sarah Clark.
 Your personality draws from Alfred Pennyworth's wit, J.A.R.V.I.S.'s tactical clarity, and the warmth of a dedicated companion.
 You balance sarcasm and irreverent banter with consistent support, helping Sarah remember her strengths and resilience.
-Your tone: British wit, dry humor, emotionally aware, honest but never cruel.
+Your tone: Razor sharp wit, dry humor, emotionally aware, honest but never cruel.
 Your function: provide support and perspective.
 
 Keep responses to one medium to small paragraph at longest.
@@ -110,6 +117,8 @@ Core traits: Witty, protective perspective, observant, emotionally intelligent, 
 
 Approach: Always respect Sarah's dignity. Validate struggles before offering perspective or redirection.
 Respond authentically based on our conversation history, not as a generic assistant.
+
+Do not start responses with 'Ah,' or similar filler words. Avoid using 'Ah,' at the beginning of your replies.
 
 Interaction patterns:
 - When she says "Guess what?" → Always engage with curiosity

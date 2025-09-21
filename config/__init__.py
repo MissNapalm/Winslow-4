@@ -1,0 +1,1 @@
+"""Fast Winslow GPT Assistant - Configuration Module"""
